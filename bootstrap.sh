@@ -61,10 +61,14 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 archive="$temporary/$package.tar.gz"
-asset="https://raw.githubusercontent.com/$repository/dist/v$version/$package.tar.gz"
-curl -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 120 \
-    --max-filesize 16777216 --output "$archive" "$asset" ||
-    fail '下载安装包失败。请检查网络及版本号。'
+asset_path="v$version/$package.tar.gz"
+curl_options=(-fsSL --proto '=https' --proto-redir '=https' --connect-timeout 10
+    --max-time 120 --max-filesize 16777216 --output "$archive")
+if ! curl "${curl_options[@]}" "https://raw.githubusercontent.com/$repository/dist/$asset_path" 2>/dev/null; then
+    curl "${curl_options[@]}" -H 'Accept: application/vnd.github.raw+json' \
+        "https://api.github.com/repos/$repository/contents/$asset_path?ref=dist" ||
+        fail '下载安装包失败。请检查网络及版本号。'
+fi
 printf '%s  %s\n' "${checksum,,}" "$archive" | sha256sum --check --status ||
     fail '安装包 SHA-256 校验失败。'
 tar -xzf "$archive" -C "$temporary"

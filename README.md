@@ -9,7 +9,7 @@ RFM 在 Debian 和 Ubuntu 上安装、管理独立的静态 HTTPS Target，供 X
 在 Linux 终端执行以下命令。下载安装包只需要 `curl` 和网络连接。下载和校验完成后，安装器会在需要时请求 sudo 权限。
 
 ```bash
-rfm_bootstrap=$(curl -fsSL 'https://raw.githubusercontent.com/yuxiri/reality-fallback-manager/main/bootstrap.sh') && bash -c "$rfm_bootstrap" --
+rfm_bootstrap=$(curl -fsSL -H 'Accept: application/vnd.github.raw+json' 'https://api.github.com/repos/yuxiri/reality-fallback-manager/contents/bootstrap.sh?ref=main') && bash -c "$rfm_bootstrap" --
 ```
 
 脚本从 [dist 分支](https://github.com/yuxiri/reality-fallback-manager/tree/dist/v0.1.0) 下载 v0.1.0 安装包，使用内置 SHA-256 校验后打开安装菜单。无人值守时，将命令末尾改为 `-- --version 0.1.0 -- --config /root/rfm.conf --credentials-file /root/rfm-cloudflare.ini`。安装器参数放在第二个 `--` 后。
