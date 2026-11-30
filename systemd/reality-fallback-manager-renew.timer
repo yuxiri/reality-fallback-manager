@@ -1,0 +1,10 @@
+[Unit]
+Description=Twice-daily REALITY Fallback Manager certificate maintenance
+
+[Timer]
+OnCalendar=*-*-* 03,15:15
+RandomizedDelaySec=45min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,67 @@
+name: Verify
+on:
+  pull_request:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y shellcheck
+          bash tests/static.sh
+
+  integration:
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        image: [debian:bullseye-slim, debian:bookworm-slim, debian:trixie-slim, ubuntu:22.04, ubuntu:24.04]
+    runs-on: ${{ matrix.runner }}
+    env:
+      BASE_IMAGE: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build disposable systemd environment
+        run: docker build --build-arg BASE_IMAGE="$BASE_IMAGE" -t rfm-test -f tests/Dockerfile .
+      - name: Verify Xray test binary
+        run: |
+          case "$(uname -m)" in
+            x86_64)
+              asset=Xray-linux-64.zip
+              digest=b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82 ;;
+            aarch64)
+              asset=Xray-linux-arm64-v8a.zip
+              digest=64ed6858982a7f5eb85d88b811089063bd4f17561f4c8f44e0f1dc8e6f6430be ;;
+            *) exit 2 ;;
+          esac
+          curl --retry 3 -fLsS "https://github.com/XTLS/Xray-core/releases/download/v26.11.9/$asset" -o "$RUNNER_TEMP/xray.zip"
+          printf '%s  %s\n' "$digest" "$RUNNER_TEMP/xray.zip" | sha256sum -c -
+          unzip -p "$RUNNER_TEMP/xray.zip" xray > "$RUNNER_TEMP/xray"
+          chmod 0755 "$RUNNER_TEMP/xray"
+      - name: Exercise RFM and Xray against local fixtures
+        run: |
+          docker run -d --name rfm-test --privileged --cgroupns=host \
+            -v /sys/fs/cgroup:/sys/fs/cgroup:rw \
+            --tmpfs /run --tmpfs /run/lock --tmpfs /tmp \
+            -v "$PWD:/src:ro" -v "$RUNNER_TEMP/xray:/opt/test-xray:ro" rfm-test
+          for i in $(seq 1 30); do
+            if docker exec rfm-test systemctl show -p Version >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          docker exec -e RFM_TEST_XRAY=/opt/test-xray -e RFM_TEST_ACME=1 rfm-test bash /src/tests/integration.sh
+      - if: always()
+        run: docker rm -f rfm-test || true

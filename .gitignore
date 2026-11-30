@@ -1,0 +1,8 @@
+__pycache__/
+build/
+*.tar.gz
+*.sha256
+*.pem
+*.key
+*.ini
+.env

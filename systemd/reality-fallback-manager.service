@@ -1,0 +1,37 @@
+[Unit]
+Description=REALITY Fallback Manager isolated static HTTPS service
+After=network.target
+ConditionPathExists=/var/lib/reality-fallback-manager/active/nginx.conf
+
+[Service]
+Type=simple
+Group=rfm-web
+UMask=0077
+RuntimeDirectory=reality-fallback-manager
+RuntimeDirectoryMode=0750
+ExecStartPre=/usr/local/sbin/rfm internal nginx-check
+ExecStart=/usr/local/sbin/rfm internal nginx-start
+ExecReload=/usr/local/sbin/rfm internal nginx-check
+ExecReload=/bin/kill -HUP $MAINPID
+KillSignal=SIGQUIT
+TimeoutStopSec=30s
+Restart=on-failure
+RestartSec=2s
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_SETUID CAP_SETGID CAP_NET_BIND_SERVICE CAP_KILL
+ReadWritePaths=/run/reality-fallback-manager /var/log/reality-fallback-manager
+TasksMax=16
+LimitNOFILE=2048
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,10 @@
+[Unit]
+Description=Check and renew REALITY Fallback Manager certificate
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/rfm internal renew
+UMask=0077
+TimeoutStartSec=35min

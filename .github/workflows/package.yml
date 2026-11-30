@@ -1,0 +1,31 @@
+name: Package release assets
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verification:
+    uses: ./.github/workflows/ci.yml
+  package:
+    needs: verification
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build and verify checksums
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "v$(cat VERSION)"; fi
+          bash scripts/package.sh build
+          (cd build && sha256sum -c reality-fallback-manager.tar.gz.sha256)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: reality-fallback-manager-release-assets
+          path: |
+            build/reality-fallback-manager.tar.gz
+            build/reality-fallback-manager.tar.gz.sha256
+          if-no-files-found: error

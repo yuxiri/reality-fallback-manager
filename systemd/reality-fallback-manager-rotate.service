@@ -1,0 +1,7 @@
+[Unit]
+Description=Rotate REALITY Fallback Manager logs and check traffic budget
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/rfm internal rotate
+UMask=0077
