@@ -18,7 +18,7 @@ usage() {
     cat <<'EOF'
 Usage: bash bootstrap.sh [--version VERSION] [--sha256 HASH] [-- INSTALL OPTIONS]
 With no install options, opens the normal interactive installer in a terminal.
-Log in to GitHub CLI as a user with repository access before running the script.
+Downloads the public installation archive over HTTPS.
 EOF
 }
 
@@ -45,7 +45,7 @@ if [[ $version == "$default_version" ]]; then
 fi
 [[ $checksum =~ ^[a-fA-F0-9]{64}$ ]] || fail '请为该版本提供从可信渠道取得的 SHA-256。'
 
-for command_name in gh base64 sha256sum tar mktemp; do
+for command_name in curl sha256sum tar mktemp; do
     command -v "$command_name" >/dev/null || fail "缺少命令 $command_name。"
 done
 launcher=(bash)
@@ -61,11 +61,10 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 archive="$temporary/$package.tar.gz"
-asset="repos/$repository/contents/v$version/$package.tar.gz?ref=dist"
-# Decode the API's JSON representation to keep binary bytes intact across gh versions.
-gh api --hostname github.com --jq 'select(.encoding == "base64") | .content' "$asset" |
-    base64 --decode > "$archive" ||
-    fail '下载安装包失败。请检查 gh 登录和私有仓库访问权限。'
+asset="https://raw.githubusercontent.com/$repository/dist/v$version/$package.tar.gz"
+curl -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 120 \
+    --max-filesize 16777216 --output "$archive" "$asset" ||
+    fail '下载安装包失败。请检查网络及版本号。'
 printf '%s  %s\n' "${checksum,,}" "$archive" | sha256sum --check --status ||
     fail '安装包 SHA-256 校验失败。'
 tar -xzf "$archive" -C "$temporary"
