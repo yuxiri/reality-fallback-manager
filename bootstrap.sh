@@ -45,7 +45,7 @@ if [[ $version == "$default_version" ]]; then
 fi
 [[ $checksum =~ ^[a-fA-F0-9]{64}$ ]] || fail '请为该版本提供从可信渠道取得的 SHA-256。'
 
-for command_name in gh sha256sum tar mktemp; do
+for command_name in gh base64 sha256sum tar mktemp; do
     command -v "$command_name" >/dev/null || fail "缺少命令 $command_name。"
 done
 launcher=(bash)
@@ -62,7 +62,9 @@ trap 'exit 143' TERM
 
 archive="$temporary/$package.tar.gz"
 asset="repos/$repository/contents/v$version/$package.tar.gz?ref=dist"
-gh api --hostname github.com -H 'Accept: application/vnd.github.raw+json' "$asset" > "$archive" ||
+# Decode the API's JSON representation to keep binary bytes intact across gh versions.
+gh api --hostname github.com --jq 'select(.encoding == "base64") | .content' "$asset" |
+    base64 --decode > "$archive" ||
     fail '下载安装包失败。请检查 gh 登录和私有仓库访问权限。'
 printf '%s  %s\n' "${checksum,,}" "$archive" | sha256sum --check --status ||
     fail '安装包 SHA-256 校验失败。'
