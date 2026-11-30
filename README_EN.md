@@ -4,6 +4,16 @@ RFM manages a dedicated static HTTPS Target for Xray or 3x-ui VLESS REALITY inbo
 
 **Version 0.1.0** · MIT · [中文](README.md) · [Verification](docs/verification.md)
 
+## One-command GitHub install
+
+On Linux, use [GitHub CLI](https://cli.github.com/) signed in with access to the private repository. Run this as the signed-in user. The installer requests sudo after verifying the package.
+
+```bash
+rfm_bootstrap=$(gh api --hostname github.com -H 'Accept: application/vnd.github.raw+json' 'repos/yuxiri/reality-fallback-manager/contents/bootstrap.sh?ref=main') && bash -c "$rfm_bootstrap" --
+```
+
+The bootstrap verifies the v0.1.0 archive against its embedded SHA-256 and starts the interactive installer. For an unattended run, end the command with `-- --version 0.1.0 -- --config /root/rfm.conf --credentials-file /root/rfm-cloudflare.ini`.
+
 ## Install from the local distribution
 
 The intended platforms are Debian 11/12/13 and Ubuntu 22.04/24.04, with systemd on AMD64 or ARM64. See verification results for the tested environments. Copy the archive and checksum file to Linux and compare the digest with the value from your distribution channel.
