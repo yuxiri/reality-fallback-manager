@@ -31,7 +31,7 @@ umask 077
 op=$1
 shift
 dry=0
-logs= config= name= cli_config= standalone=0 challenge=
+logs= config= name= cli_config= standalone=0 challenge= no_email=0 email=
 while (($#)); do
     case $1 in
         --logs-dir) logs=$2; shift ;;
@@ -41,17 +41,21 @@ while (($#)); do
         --dry-run) dry=1 ;;
         --standalone) standalone=1 ;;
         --preferred-challenges) challenge=$2; shift ;;
+        --register-unsafely-without-email) no_email=1 ;;
+        --email) email=$2; shift ;;
     esac
     shift
 done
 [[ $logs && $config && $name && -f $cli_config && ! -s $cli_config &&
     -L $logs/letsencrypt.log && $(readlink "$logs/letsencrypt.log") == /dev/null ]]
 if [[ $config == */http-01/* ]]; then
+    [[ $no_email == 1 && -z $email ]]
     if [[ $op == certonly ]]; then
         [[ $standalone == 1 && $challenge == http-01 ]]
         touch "$TEST_CERTBOT_TMP/http-issued"
     fi
 else
+    if [[ $op == certonly ]]; then [[ $no_email == 0 && $email == operator@example.com ]]; fi
     file="$config/../$name.ini"
     cat "$file"
     cat "$file" >&2
@@ -111,7 +115,7 @@ grep -Fq 'TCP 80 正被占用' "$tmp/http-denied.out"
 kill "$listener"
 wait "$listener" || true
 listener=
-rfm configure --cert-mode http-01
+rfm configure --cert-mode http-01 --email ''
 [[ -f $tmp/http-issued ]]
 before=$(readlink "$active")
 rfm cert dry-run

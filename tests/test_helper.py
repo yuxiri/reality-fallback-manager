@@ -17,7 +17,8 @@ class Validate(unittest.TestCase):
 
     def config(self, **changes):
         entries = dict(row.split("=", 1) for row in self.defaults.read_text().splitlines())
-        entries.update(DOMAIN="SITE.RFM.TEST", EMAIL="test@example.com", **changes)
+        entries.update(DOMAIN="SITE.RFM.TEST", EMAIL="test@example.com")
+        entries.update(changes)
         with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stdout(io.StringIO()) as out:
             config = Path(directory) / "config"
             config.write_text("\n".join(f"{k}={v}" for k, v in entries.items()), encoding="utf-8")
@@ -39,6 +40,14 @@ class Validate(unittest.TestCase):
                        {"MODE": "central", "TARGET_HOST": "example.com", "ALLOW": "::/0"}):
             with self.subTest(config=config), self.assertRaises(ValueError):
                 self.config(**config)
+
+    def test_optional_http01_email(self):
+        self.assertEqual(self.config(CERT_MODE="http-01", EMAIL="")["EMAIL"], "")
+        self.assertEqual(self.config(CERT_MODE="http-01")["EMAIL"], "test@example.com")
+        with self.assertRaisesRegex(ValueError, "EMAIL"):
+            self.config(CERT_MODE="http-01", EMAIL="invalid")
+        with self.assertRaisesRegex(ValueError, "EMAIL"):
+            self.config(CERT_MODE="cloudflare", EMAIL="")
 
 
 class LocalHelpers(unittest.TestCase):

@@ -100,7 +100,8 @@ def validate(path):
         require(c["STAGING"] == "0", "手动证书使用系统 CA 验证。")
     else:
         require(not c["CERT_FILE"] and not c["KEY_FILE"], "ACME 模式请清空 CERT_FILE 和 KEY_FILE。")
-        require(bool(re.fullmatch(r"[A-Za-z0-9_.+%-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", c["EMAIL"])), "ACME 需要有效的 EMAIL。")
+        if c["CERT_MODE"] == "cloudflare" or c["EMAIL"]:
+            require(bool(re.fullmatch(r"[A-Za-z0-9_.+%-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", c["EMAIL"])), "请输入有效的 EMAIL。")
     require(not c["VNSTAT_IFACE"] or bool(re.fullmatch(r"[A-Za-z0-9_.-]{1,15}", c["VNSTAT_IFACE"])), "无效的 vnStat 网卡名称。")
     require(c["BUDGET_GB"] == "0" or bool(c["VNSTAT_IFACE"]), "启用预算时须配置 VNSTAT_IFACE。")
     for key, value in c.items():

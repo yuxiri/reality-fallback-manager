@@ -2,7 +2,7 @@
 
 RFM manages a dedicated static HTTPS Target for Xray or 3x-ui VLESS REALITY inbounds. Local mode defaults to `127.0.0.1:8443`. Central mode supports source allowlists and dual-stack listeners. The isolated systemd-managed Nginx instance serves a small static page over TLS 1.3 and HTTP/2.
 
-**Version 0.1.2** · MIT · [中文](README.md) · [Verification](docs/verification.md)
+**Version 0.1.3** · MIT · [中文](README.md) · [Verification](docs/verification.md)
 
 ## One-command GitHub install
 
@@ -14,7 +14,7 @@ rfm_bootstrap=$(curl -fsSL -H 'Accept: application/vnd.github.raw+json' 'https:/
 
 The bootstrap verifies the archive against its embedded SHA-256 and starts the interactive installer. Append `--update` to update an existing installation.
 
-Select **HTTP-01** if your domain already resolves to the VPS and public TCP 80 is reachable and free during issuance and renewal. The installer asks for the domain and Let's Encrypt email address. For unattended installation use `sudo bash install.sh --domain site.example.com --cert-mode http-01 --email admin@example.com`.
+Select **HTTP-01** if your domain already resolves to the VPS and public TCP 80 is reachable and free during issuance and renewal. The contact email is optional. For unattended installation use `sudo bash install.sh --domain site.example.com --cert-mode http-01`.
 
 ## Install from the local distribution
 

@@ -27,7 +27,7 @@ wizard() {
     ask answer '证书模式，1 自动签发（域名已解析、80 端口空闲），2 Cloudflare，3 已有证书 [1]：' 'Certificates, 1 for HTTP-01 (DNS and free port 80), 2 for Cloudflare, 3 for existing PEM [1]:' || return
     case ${answer:-1} in
         1)
-            ask email 'Let’s Encrypt 邮箱：' 'Let’s Encrypt email:' || return
+            ask email 'Let’s Encrypt 邮箱（选填，直接回车跳过）：' 'Let’s Encrypt email (optional, Enter to skip):' || return
             options+=(--cert-mode http-01 --email "$email" --cert-file '' --key-file '' --staging 0)
             ;;
         2)

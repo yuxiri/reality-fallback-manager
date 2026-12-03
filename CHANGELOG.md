@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- Let users leave the contact email blank when enabling HTTP-01.
+
 ## 0.1.2
 
 - Show HTTP-01 Certbot errors with contact emails and challenge values redacted.

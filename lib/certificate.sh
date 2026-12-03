@@ -47,6 +47,11 @@ certbot_run() {
     if [[ ${CFG[CERT_MODE]} == http-01 ]]; then
         output="$CERT_TMP/http-01.out"
         verbosity=()
+        if [[ -z ${CFG[EMAIL]} ]]; then
+            set -- "$@" --agree-tos --register-unsafely-without-email
+        else
+            set -- "$@" --agree-tos --email "${CFG[EMAIL]}"
+        fi
     fi
     TMPDIR="$CERT_TMP" timeout --kill-after=10s 30m env -u CF_API_KEY -u CF_API_TOKEN -u CF_API_EMAIL \
         -u CLOUDFLARE_API_KEY -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_EMAIL \
@@ -93,9 +98,9 @@ cert_ensure() {
         options+=(--standalone --preferred-challenges http-01)
     else
         options+=(--dns-cloudflare --dns-cloudflare-credentials "$CREDENTIAL_PATH"
-            --dns-cloudflare-propagation-seconds "${CFG[PROPAGATION]}")
+            --dns-cloudflare-propagation-seconds "${CFG[PROPAGATION]}" --agree-tos --email "${CFG[EMAIL]}")
     fi
-    certbot_run certonly --agree-tos --email "${CFG[EMAIL]}" \
+    certbot_run certonly \
         --key-type ecdsa --elliptic-curve secp256r1 -d "${CFG[DOMAIN]}" "${options[@]}"
 }
 
