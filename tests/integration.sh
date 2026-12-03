@@ -80,7 +80,12 @@ CERT_MODE=manual
 CERT_FILE=$tmp/site.pem
 KEY_FILE=$tmp/site.key
 EOF
-bash install.sh --config "$tmp/rfm.conf"
+bash install.sh --config "$tmp/rfm.conf" | tee "$tmp/install.out"
+tail -n 8 "$tmp/install.out" > "$tmp/summary.out"
+grep -Fxq "  Target / Dest = 127.0.0.1:$port" "$tmp/summary.out" || fail 'missing Target in final output'
+grep -Fxq '  Server Names = site.rfm.test' "$tmp/summary.out" || fail 'missing Server Names in final output'
+grep -Fxq '  Xver = 0' "$tmp/summary.out" || fail 'missing Xver in final output'
+grep -Fxq '  SNI / serverName = site.rfm.test' "$tmp/summary.out" || fail 'missing client SNI in final output'
 systemctl is-active --quiet "$unit"
 systemctl is-active --quiet "$app-renew.timer"
 systemctl is-active --quiet "$app-rotate.timer"

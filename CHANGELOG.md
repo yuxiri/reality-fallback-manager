@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5
+
+- Put the 3x-ui fields and client SNI at the end of the installation output.
+
 ## 0.1.4
 
 - Fix Certbot strict directory checks and migrate directories created by earlier versions.

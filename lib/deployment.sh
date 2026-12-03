@@ -132,12 +132,12 @@ deploy() {
     cert_ensure
     cert_snapshot "$CANDIDATE"
     activate_candidate "$CANDIDATE"
-    integration_help
     if [[ ${CFG[STAGING]} == 0 ]]; then say '已验证证书完整链、有效期、域名及私钥配对。'; fi
     if [[ $operation == install && ${CFG[MODE]} == local && ${CFG[STAGING]} == 0 ]]; then
-        test_target --host "$(target_host)" --port "${CFG[PORT]}" --sni "${CFG[DOMAIN]}" ||
+        bash "$BASE/rfm.sh" test --host "$(target_host)" --port "${CFG[PORT]}" --sni "${CFG[DOMAIN]}" ||
             warn '本地端到端探测失败，请运行 rfm test 和 rfm doctor。'
     fi
+    integration_help
 }
 
 deploy_current_certificate() {

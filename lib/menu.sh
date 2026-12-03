@@ -91,8 +91,8 @@ EOF
         fi
         ask choice '选择：' 'Selection:' || return 0
         case $choice in
-            1) wizard local || true ;;
-            2) wizard central || true ;;
+            1) if wizard local; then return 0; fi ;;
+            2) if wizard central; then return 0; fi ;;
             3)
                 ask a '新域名，回车保留：' 'New domain, blank to keep:' || return 0
                 ask b '新端口，回车保留：' 'New port, blank to keep:' || return 0

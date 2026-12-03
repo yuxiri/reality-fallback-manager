@@ -8,15 +8,17 @@ integration_help() {
     local host
     host=$(target_host)
     if [[ $host == *:* ]]; then host="[$host]"; fi
-    say "REALITY Target · $host:${CFG[PORT]}"
-    say "Server Names / SNI · ${CFG[DOMAIN]}"
-    say 'Xver · 0'
-    say "客户端 serverName · ${CFG[DOMAIN]}。节点地址和端口仍填写 Xray 入站。保留匹配的 UUID、公钥及 Short ID。"
     say '回落限速建议 · 独立静态目标优先沿用 RFM 限制。Xray v25.6.8+ 可按需配置双向单连接限制。详见 docs/xray.md。'
     if [[ ${CFG[MODE]} == central ]]; then
         warn '集中目标是共享故障点。跨地区 RTT 增加握手延迟。请在每台节点上运行 rfm test。'
     fi
     if [[ ${CFG[STAGING]} == 1 ]]; then warn '当前使用测试证书。'; fi
+    printf '\n%s\n' '3x-ui → 编辑 REALITY 入站'
+    printf '  Target / Dest = %s:%s\n  Server Names = %s\n  Xver = 0\n' \
+        "$host" "${CFG[PORT]}" "${CFG[DOMAIN]}"
+    printf '\n%s\n' 'VLESS 客户端'
+    printf '  SNI / serverName = %s\n' "${CFG[DOMAIN]}"
+    say '  节点地址、端口、UUID、公钥和 Short ID 沿用原值。'
 }
 
 test_target() {
