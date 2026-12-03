@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.6
+
+- Preserve access through explicitly configured loopback listeners when the central allowlist changes.
+- Show separate 3x-ui targets for remote and same-host nodes in central mode.
+
 ## 0.1.5
 
 - Put the 3x-ui fields and client SNI at the end of the installation output.

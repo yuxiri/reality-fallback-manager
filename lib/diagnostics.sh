@@ -5,7 +5,8 @@ target_host() {
 }
 
 integration_help() {
-    local host
+    local host addr
+    local -a listeners=()
     host=$(target_host)
     if [[ $host == *:* ]]; then host="[$host]"; fi
     say '回落限速建议 · 独立静态目标优先沿用 RFM 限制。Xray v25.6.8+ 可按需配置双向单连接限制。详见 docs/xray.md。'
@@ -14,8 +15,22 @@ integration_help() {
     fi
     if [[ ${CFG[STAGING]} == 1 ]]; then warn '当前使用测试证书。'; fi
     printf '\n%s\n' '3x-ui → 编辑 REALITY 入站'
-    printf '  Target / Dest = %s:%s\n  Server Names = %s\n  Xver = 0\n' \
-        "$host" "${CFG[PORT]}" "${CFG[DOMAIN]}"
+    if [[ ${CFG[MODE]} == central ]]; then
+        printf '  远端节点 Target / Dest = %s:%s\n' "$host" "${CFG[PORT]}"
+        IFS=, read -r -a listeners <<< "${CFG[LISTEN]}"
+        for addr in "${listeners[@]}"; do
+            case $addr in
+                127.*) ;;
+                ::1) addr="[$addr]" ;;
+                *) continue ;;
+            esac
+            printf '  同机节点 Target / Dest = %s:%s\n' "$addr" "${CFG[PORT]}"
+            break
+        done
+    else
+        printf '  Target / Dest = %s:%s\n' "$host" "${CFG[PORT]}"
+    fi
+    printf '  Server Names = %s\n  Xver = 0\n' "${CFG[DOMAIN]}"
     printf '\n%s\n' 'VLESS 客户端'
     printf '  SNI / serverName = %s\n' "${CFG[DOMAIN]}"
     say '  节点地址、端口、UUID、公钥和 Short ID 沿用原值。'

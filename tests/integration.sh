@@ -167,6 +167,7 @@ step 'central source ACL and per-source HTTP rate over IPv4 and IPv6'
 rfm configure --mode central --target-host 127.0.0.1 --allow 127.0.0.1,::1 \
     --set TCP_GLOBAL=96 --set RESPONSE_BPS=16384 --set HTTP_CONN_GLOBAL=48 \
     --set HTTP_SOURCE=1 --set HTTP_BURST=0 --page welcome
+rfm configure --allow 192.0.2.15
 rfm test --host ::1 --port "$port" --sni site.rfm.test
 must_fail get --interface 127.0.0.2 -o /dev/null
 mapfile -t codes < <(for _ in {1..4}; do get -o /dev/null -w '%{http_code}\n'; done)

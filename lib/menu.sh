@@ -125,7 +125,7 @@ EOF
             8) bash "$BASE/rfm.sh" traffic || true ;;
             9) bash "$BASE/rfm.sh" test || true ;;
             10)
-                ask a '完整的 IPv4/IPv6 白名单：' 'Full IPv4/IPv6 allowlist:' || return 0
+                ask a '所有远程节点的出口 IP/CIDR，逗号分隔（已监听的回环地址自动放行）：' 'All remote node egress IPs/CIDRs, comma-separated (explicit loopback listeners are allowed automatically):' || return 0
                 bash "$BASE/rfm.sh" configure --allow "$a" || true
                 ;;
             11)

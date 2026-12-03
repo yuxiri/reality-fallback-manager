@@ -19,6 +19,12 @@ render_nginx() {
         binds+=("listen $host:${CFG[PORT]} backlog=128;")
     done
     if [[ ${CFG[MODE]} == central ]]; then
+        # Keep explicitly bound loopback endpoints usable by same-host Xray.
+        for addr in "${LISTENERS[@]}"; do
+            case $addr in
+                127.*|::1) acl+="allow $addr;"$'\n' ;;
+            esac
+        done
         for addr in "${ALLOWLIST[@]}"; do acl+="allow $addr;"$'\n'; done
         acl+='deny all;'
         limiter="limit_conn rfm_tcp_ip ${CFG[TCP_SOURCE]};"

@@ -6,8 +6,8 @@ umask 077
 
 readonly repository=yuxiri/reality-fallback-manager
 readonly package=reality-fallback-manager
-readonly default_version=0.1.5
-readonly default_sha256=87ac5a0e20550a9f52e191fea6822abcc3d05e4e27a7c8e6e417d56c32f56cfc
+readonly default_version=0.1.6
+readonly default_sha256=e1f92ef74723118a899726f787a5303c445b54011c86dca60098b8fb2e3ee5f4
 
 fail() {
     printf 'RFM: %s\n' "$*" >&2

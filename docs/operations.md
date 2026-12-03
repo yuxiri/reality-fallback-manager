@@ -38,7 +38,7 @@ Debian 11 已于 2026-08-31 结束官方 LTS。需要保留 Debian 11 时，由�
 
 1. 用 `sudo rfm status`、`sudo rfm traffic` 及 `sudo rfm traffic --logs tcp` 查看连接、资源、TCP/HTTP 字节和异常状态。TCP 403 通常是 ACL，503 常为会话限制，502 可能是预期的错误 SNI 拒绝，也可能是私有后端不可达。HTTP 429 检查请求或并发额度，421 检查 Host。
 2. 用 `sudo rfm doctor` 查看路由、DNS、监听和现有服务，检查 `journalctl -u reality-fallback-manager.service`。安装时的地址族探测基于本机路由表，端到端通过 `rfm test` 从你的节点验证。
-3. 集中模式测试目标 TCP 和 SNI，确认 DNS 指向直连 Origin/VPN 地址，实际出口在白名单。白名单包含所有符合 CIDR 的机器，建议使用每节点 /32 或 /128。更新白名单用 `rfm configure --allow CIDR1,CIDR2`。
+3. 集中模式测试目标 TCP 和 SNI，确认 DNS 指向直连 Origin/VPN 地址，实际出口在白名单。白名单包含所有符合 CIDR 的机器，建议使用每节点 /32 或 /128。`rfm configure --allow CIDR1,CIDR2` 会替换整份远端白名单。RFM 会自动放行明确配置为监听地址的回环 IP，同机 Xray 可继续使用该回环地址。
 4. 比对 Xray 节点与后端网卡的增量。在异常窗口检查 Xray 的普通代理总流量、RFM TCP 字节，以及是否存在大量没有进入 HTTP 层的连接。谨慎在流量高峰收紧 TCP 参数，以免影响新的认证握手。
 5. 对 TLS 失败，先确认域名、完整链、时钟、证书来源文件及信任库，再测试 TLS 版本与 ALPN。证书续期告警查看 `journalctl -t rfm`。
 
