@@ -37,7 +37,12 @@ certbot_run() {
     shift
     if [[ ${CFG[CERT_MODE]} == cloudflare ]]; then helper credential "$CREDENTIAL_PATH" '-' || return 1; fi
     [[ -x /usr/bin/certbot ]] || { warn '未安装系统 Certbot。'; return 1; }
-    install -d -m 0700 "$ACME" "$ACME_ENV" "$ACME_ENV/config" "$ACME_ENV/work"
+    install -d -m 0700 -o root -g root "$ACME" "$ACME_ENV"
+    # Certbot requires exact 0755 modes here with --strict-permissions.
+    # The enclosing 0700 ACME directory still protects the entire tree.
+    install -d -m 0755 -o root -g root "$ACME_ENV/config" "$ACME_ENV/work" \
+        "$ACME_ENV/config/renewal-hooks/pre" "$ACME_ENV/config/renewal-hooks/deploy" \
+        "$ACME_ENV/config/renewal-hooks/post"
     CERT_TMP=$(mktemp -d "/run/$APP-acme.XXXXXXXX")
     # Older Certbot versions accept only a regular file for --config.
     : > "$CERT_TMP/cli.ini"

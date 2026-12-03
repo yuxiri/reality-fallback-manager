@@ -2,7 +2,7 @@
 
 RFM manages a dedicated static HTTPS Target for Xray or 3x-ui VLESS REALITY inbounds. Local mode defaults to `127.0.0.1:8443`. Central mode supports source allowlists and dual-stack listeners. The isolated systemd-managed Nginx instance serves a small static page over TLS 1.3 and HTTP/2.
 
-**Version 0.1.3** · MIT · [中文](README.md) · [Verification](docs/verification.md)
+**Version 0.1.4** · MIT · [中文](README.md) · [Verification](docs/verification.md)
 
 ## One-command GitHub install
 
@@ -38,6 +38,8 @@ sudo rfm suggest
 ```
 
 To reuse a certificate, use `--cert-mode manual --cert-file /absolute/fullchain.pem --key-file /absolute/privkey.pem`. RFM validates the chain against the system trust store, checks the domain and key, and copies them into a protected snapshot. After the external renewer changes both files, run `sudo rfm cert sync`.
+
+For a certificate issued on the same server by 3x-ui, select **4. Reuse 3x-ui certificate** to use the standard files under `/root/cert/<domain>/`. The 3x-ui ACME client continues to handle renewal. RFM checks the files with its certificate maintenance timer. [3x-ui certificate guide](https://github.com/MHSanaei/3x-ui/blob/main/docs/content/docs/en/config/ssl-certificates.mdx)
 
 For central installation, edit [the central template](config/central.example.conf). Supply reachable bind addresses, a direct or VPN Target hostname, and each node's real IPv4/IPv6 egress addresses or CIDRs. The SNI name can differ from the hostname used to dial. Central mode increases handshake latency by the additional RTT and introduces a shared failure point. Test from every node:
 

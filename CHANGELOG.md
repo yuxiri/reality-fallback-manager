@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.4
+
+- Fix Certbot strict directory checks and migrate directories created by earlier versions.
+- Add a wizard option for existing 3x-ui domain certificates.
+
 ## 0.1.3
 
 - Let users leave the contact email blank when enabling HTTP-01.

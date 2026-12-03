@@ -24,7 +24,7 @@ wizard() {
     fi
     ask port '监听端口，回车用 8443：' 'Listen port [8443]:' || return
     options+=(--domain "$domain" --port "${port:-8443}")
-    ask answer '证书模式，1 自动签发（域名已解析、80 端口空闲），2 Cloudflare，3 已有证书 [1]：' 'Certificates, 1 for HTTP-01 (DNS and free port 80), 2 for Cloudflare, 3 for existing PEM [1]:' || return
+    ask answer '证书模式，1 自动签发（域名已解析、80 端口空闲），2 Cloudflare，3 自选证书文件，4 复用 3x-ui 证书 [1]：' 'Certificates: 1 HTTP-01, 2 Cloudflare, 3 custom PEM files, 4 reuse 3x-ui certificate [1]:' || return
     case ${answer:-1} in
         1)
             ask email 'Let’s Encrypt 邮箱（选填，直接回车跳过）：' 'Let’s Encrypt email (optional, Enter to skip):' || return
@@ -38,6 +38,11 @@ wizard() {
         3)
             ask cert 'Fullchain PEM 绝对路径：' 'Fullchain PEM absolute path:' || return
             ask key '私钥 PEM 绝对路径：' 'Private-key PEM absolute path:' || return
+            options+=(--cert-mode manual --cert-file "$cert" --key-file "$key" --staging 0)
+            ;;
+        4)
+            cert="/root/cert/${domain,,}/fullchain.pem"
+            key="/root/cert/${domain,,}/privkey.pem"
             options+=(--cert-mode manual --cert-file "$cert" --key-file "$key" --staging 0)
             ;;
         *) return 1 ;;

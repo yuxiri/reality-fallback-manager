@@ -9,6 +9,25 @@ app=reality-fallback-manager
 active=/var/lib/$app/active
 initial=$(readlink "$active")
 [[ -x /usr/bin/certbot && ! -e /usr/bin/certbot.rfm-fixture-original ]]
+# Exercise RFM's actual Certbot invocation twice, starting from the old on-disk
+# directory modes. Listing certificates does not request a certificate or use DNS.
+(
+    BASE=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+    # shellcheck source=/dev/null
+    source "$BASE/lib/common.sh"
+    # shellcheck source=/dev/null
+    source "$BASE/lib/certificate.sh"
+    # Read by cert_paths and certbot_run from the sourced library.
+    # shellcheck disable=SC2034
+    CFG[CERT_MODE]=http-01 CFG[DOMAIN]=site.rfm.test CFG[EMAIL]='' CFG[STAGING]=1
+    cert_paths
+    install -d -m 0700 "$ACME_ENV/config" "$ACME_ENV/work"
+    certbot_run certificates
+    certbot_run certificates
+    [[ $(stat -c '%a:%u' "$ACME") == 700:0 &&
+        $(stat -c '%a:%u' "$ACME_ENV/config") == 755:0 &&
+        $(stat -c '%a:%u' "$ACME_ENV/work") == 755:0 ]]
+)
 mkdir "$tmp/certbot-check"
 : > "$tmp/certbot-check/cli.ini"
 /usr/bin/certbot plugins --authenticators --config "$tmp/certbot-check/cli.ini" \
