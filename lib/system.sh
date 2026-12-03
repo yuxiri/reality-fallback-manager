@@ -80,7 +80,8 @@ deps_install() {
     if (( have_nginx )) && [[ " $modules " != *' --with-stream '* && ! -f /usr/lib/nginx/modules/ngx_stream_module.so ]]; then
         required+=(libnginx-mod-stream)
     fi
-    if [[ ${CFG[CERT_MODE]} == cloudflare ]]; then required+=(certbot python3-certbot-dns-cloudflare); fi
+    if [[ ${CFG[CERT_MODE]} != manual ]]; then required+=(certbot); fi
+    if [[ ${CFG[CERT_MODE]} == cloudflare ]]; then required+=(python3-certbot-dns-cloudflare); fi
     for package in "${required[@]}"; do
         if ! dpkg-query -W -f='${db:Status-Status}\n' "$package" 2>/dev/null | grep -qx installed; then want+=("$package"); fi
     done

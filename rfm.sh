@@ -46,7 +46,7 @@ REALITY Fallback Manager
 
 OPTIONS: --domain NAME --mode local|central --listen IPS --port PORT
          --target-host HOST --allow CIDRS --page NAME --html FILE
-         --cert-mode cloudflare|manual --cert-file FILE --key-file FILE
+         --cert-mode http-01|cloudflare|manual --cert-file FILE --key-file FILE
          --email EMAIL --staging 0|1 --credentials-file FILE --set KEY=VALUE
 EOF
 }

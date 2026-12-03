@@ -9,6 +9,8 @@ cert_paths() {
     fi
     ACME_ENV="$ACME/production"
     if [[ ${CFG[STAGING]} == 1 ]]; then ACME_ENV="$ACME/staging"; fi
+    # Keep existing DNS-01 lineages intact when switching validation methods.
+    if [[ ${CFG[CERT_MODE]} == http-01 ]]; then ACME_ENV="$ACME/http-01/${ACME_ENV##*/}"; fi
     # Certbot's certificate name must remain a safe filename even for long DNS names.
     ACME_CERT=$(printf '%s' "${CFG[DOMAIN]}" | sha256sum | cut -c1-32)
     CERT_PATH="$ACME_ENV/config/live/$ACME_CERT/fullchain.pem"
@@ -18,7 +20,7 @@ cert_paths() {
 
 cert_credentials() {
     local source=$1 temp
-    [[ ${CFG[CERT_MODE]} == cloudflare ]] || die 'Cloudflare 凭据仅用于 ACME 模式。'
+    [[ ${CFG[CERT_MODE]} == cloudflare ]] || die 'Cloudflare 凭据仅用于 Cloudflare DNS-01 模式。'
     install -d -m 0700 "$ACME" "$ACME_ENV"
     temp="$CREDENTIAL_PATH.new"
     rm -f -- "$temp"
@@ -32,9 +34,9 @@ cert_credentials() {
 certbot_run() {
     local operation=$1 failure=0
     shift
-    helper credential "$CREDENTIAL_PATH" '-' || return 1
+    if [[ ${CFG[CERT_MODE]} == cloudflare ]]; then helper credential "$CREDENTIAL_PATH" '-' || return 1; fi
     [[ -x /usr/bin/certbot ]] || { warn '未安装系统 Certbot。'; return 1; }
-    install -d -m 0700 "$ACME_ENV/config" "$ACME_ENV/work"
+    install -d -m 0700 "$ACME" "$ACME_ENV" "$ACME_ENV/config" "$ACME_ENV/work"
     CERT_TMP=$(mktemp -d "/run/$APP-acme.XXXXXXXX")
     # Older Certbot versions accept only a regular file for --config.
     : > "$CERT_TMP/cli.ini"
@@ -51,21 +53,38 @@ certbot_run() {
     CERT_TMP=
     if (( failure )); then
         logger -p daemon.warning -t rfm -- "ACME $operation failed (exit $failure)" || true
-        warn "ACME $operation 失败（退出码 $failure）。请检查 Token 区域权限、DNS 传播和出站 HTTPS。"
+        if [[ ${CFG[CERT_MODE]} == http-01 ]]; then
+            warn "HTTP-01 $operation 失败（退出码 $failure）。请检查 A/AAAA、云防火墙和 TCP 80 占用。"
+        else
+            warn "ACME $operation 失败（退出码 $failure）。请检查 Token 区域权限、DNS 传播和出站 HTTPS。"
+        fi
         return "$failure"
     fi
 }
 
+http_challenge_preflight() {
+    local listeners
+    listeners=$(ss -H -ltn 'sport = :80') || die '无法检查 TCP 80 的占用。'
+    [[ -z $listeners ]] || die 'TCP 80 正被占用。HTTP-01 需要空闲的公网 TCP 80。'
+    timeout 5 getent ahosts "${CFG[DOMAIN]}" >/dev/null ||
+        die '域名尚未解析。请添加指向 VPS 的 A 或 AAAA 记录，并等待生效。'
+}
+
 cert_ensure() {
-    local -a environment=()
+    local -a options=()
     cert_paths
     if [[ -n $CREDENTIAL_FILE ]]; then cert_credentials "$CREDENTIAL_FILE"; fi
-    if [[ ${CFG[CERT_MODE]} == cloudflare && (! -s $CERT_PATH || ! -s $KEY_PATH) ]]; then
-        if [[ ${CFG[STAGING]} == 1 ]]; then environment+=(--staging); fi
-        certbot_run certonly --agree-tos --email "${CFG[EMAIL]}" --dns-cloudflare \
-            --dns-cloudflare-credentials "$CREDENTIAL_PATH" --dns-cloudflare-propagation-seconds "${CFG[PROPAGATION]}" \
-            --key-type ecdsa --elliptic-curve secp256r1 -d "${CFG[DOMAIN]}" "${environment[@]}"
+    if [[ ${CFG[CERT_MODE]} == manual || (-s $CERT_PATH && -s $KEY_PATH) ]]; then return 0; fi
+    if [[ ${CFG[STAGING]} == 1 ]]; then options+=(--staging); fi
+    if [[ ${CFG[CERT_MODE]} == http-01 ]]; then
+        http_challenge_preflight
+        options+=(--standalone --preferred-challenges http-01)
+    else
+        options+=(--dns-cloudflare --dns-cloudflare-credentials "$CREDENTIAL_PATH"
+            --dns-cloudflare-propagation-seconds "${CFG[PROPAGATION]}")
     fi
+    certbot_run certonly --agree-tos --email "${CFG[EMAIL]}" \
+        --key-type ecdsa --elliptic-curve secp256r1 -d "${CFG[DOMAIN]}" "${options[@]}"
 }
 
 cert_snapshot() {
@@ -115,12 +134,13 @@ cert_maintain() {
     validate_config
     cert_paths
     if [[ $action == dry-run ]]; then
-        [[ ${CFG[CERT_MODE]} == cloudflare ]] || die '手动证书没有 ACME dry-run。'
+        [[ ${CFG[CERT_MODE]} != manual ]] || die '手动证书没有 ACME dry-run。'
+        if [[ ${CFG[CERT_MODE]} == http-01 ]]; then http_challenge_preflight; fi
         certbot_run renew --dry-run
         say 'ACME 演练成功，运行证书保持原样。'
         return
     fi
-    if [[ $action == renew && ${CFG[CERT_MODE]} == cloudflare ]]; then
+    if [[ $action == renew && ${CFG[CERT_MODE]} != manual ]]; then
         if ! certbot_run renew; then
             cert_status || true
             die '证书续期未完成。查看 journalctl -u reality-fallback-manager-renew.service。'

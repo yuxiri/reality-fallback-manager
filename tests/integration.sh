@@ -233,7 +233,7 @@ rfm configure --html "$tmp/large.html"
 rm "$drop/95-test.conf"; rmdir "$drop"; systemctl daemon-reload
 
 if [[ ${RFM_TEST_ACME:-0} == 1 ]]; then
-    step 'Certbot plugin and synthetic DNS-01 issuance, renew, dry run and failure'
+    step 'Synthetic DNS-01 and HTTP-01 issuance, renew, dry run and failure'
     apt-get update -qq
     DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -qy certbot python3-certbot-dns-cloudflare
     bash tests/acme-fixture.sh "$tmp"
@@ -251,18 +251,21 @@ archive="$tmp/artifact/$app.tar.gz"
 must_fail rfm update --archive "$archive" --sha256 "$(printf '%064d' 0)"
 rfm update --archive "$archive" --sha256 "$(sha256sum "$archive" | cut -d' ' -f1)"
 cp -a "$root" "$tmp/next"
-printf '0.1.1\n' > "$tmp/next/VERSION"
+version=$(cat VERSION)
+next="${version%.*}.$(( ${version##*.} + 1 ))"
+broken="${version%.*}.$(( ${version##*.} + 2 ))"
+printf '%s\n' "$next" > "$tmp/next/VERSION"
 bash "$tmp/next/scripts/package.sh" "$tmp/artifact"
-rfm update --archive "$archive" --sha256 "$(sha256sum "$archive" | cut -d' ' -f1)" --version 0.1.1
-[[ $(rfm --version) == 0.1.1 ]] || fail 'new version not active'
+rfm update --archive "$archive" --sha256 "$(sha256sum "$archive" | cut -d' ' -f1)" --version "$next"
+[[ $(rfm --version) == "$next" ]] || fail 'new version not active'
 rfm update --rollback
-[[ $(rfm --version) == 0.1.0 ]] || fail 'explicit rollback'
-printf '0.1.2\n' > "$tmp/next/VERSION"
+[[ $(rfm --version) == "$version" ]] || fail 'explicit rollback'
+printf '%s\n' "$broken" > "$tmp/next/VERSION"
 # shellcheck disable=SC2016
 sed -i '2i if [[ ${2:-} == nginx-check ]]; then exit 42; fi' "$tmp/next/rfm.sh"
 bash "$tmp/next/scripts/package.sh" "$tmp/artifact"
-must_fail rfm update --archive "$archive" --sha256 "$(sha256sum "$archive" | cut -d' ' -f1)" --version 0.1.2
-[[ $(rfm --version) == 0.1.0 && ! -f /opt/reality-fallback-manager/update-pending ]] || fail 'failed update not rolled back'
+must_fail rfm update --archive "$archive" --sha256 "$(sha256sum "$archive" | cut -d' ' -f1)" --version "$broken"
+[[ $(rfm --version) == "$version" && ! -f /opt/reality-fallback-manager/update-pending ]] || fail 'failed update not rolled back'
 get -o /dev/null
 rfm uninstall --keep-data
 [[ -f $state/active/privkey.pem && ! -e /usr/local/sbin/rfm ]] || fail 'data preservation'

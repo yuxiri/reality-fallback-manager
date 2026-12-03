@@ -15,7 +15,11 @@ mkdir "$tmp/certbot-check"
     --config-dir "$tmp/certbot-check/config" --work-dir "$tmp/certbot-check/work" \
     --logs-dir "$tmp/certbot-check/logs" 2>/dev/null | grep -i dns-cloudflare >/dev/null
 mv /usr/bin/certbot /usr/bin/certbot.rfm-fixture-original
-cleanup() { mv -f /usr/bin/certbot.rfm-fixture-original /usr/bin/certbot; }
+cleanup() {
+    mv -f /usr/bin/certbot.rfm-fixture-original /usr/bin/certbot
+    if [[ -f $tmp/hosts.before ]]; then cat "$tmp/hosts.before" > /etc/hosts; fi
+    if [[ -n ${listener:-} ]]; then kill "$listener" 2>/dev/null || true; fi
+}
 trap cleanup EXIT
 export TEST_CERTBOT_TMP="$tmp"
 token='synthetic-rfm-fixture-token-only'
@@ -27,7 +31,7 @@ umask 077
 op=$1
 shift
 dry=0
-logs= config= name= cli_config=
+logs= config= name= cli_config= standalone=0 challenge=
 while (($#)); do
     case $1 in
         --logs-dir) logs=$2; shift ;;
@@ -35,15 +39,24 @@ while (($#)); do
         --config) cli_config=$2; shift ;;
         --cert-name) name=$2; shift ;;
         --dry-run) dry=1 ;;
+        --standalone) standalone=1 ;;
+        --preferred-challenges) challenge=$2; shift ;;
     esac
     shift
 done
 [[ $logs && $config && $name && -f $cli_config && ! -s $cli_config &&
     -L $logs/letsencrypt.log && $(readlink "$logs/letsencrypt.log") == /dev/null ]]
-file="$config/../$name.ini"
-cat "$file"
-cat "$file" >&2
-cat "$file" >> "$logs/letsencrypt.log"
+if [[ $config == */http-01/* ]]; then
+    if [[ $op == certonly ]]; then
+        [[ $standalone == 1 && $challenge == http-01 ]]
+        touch "$TEST_CERTBOT_TMP/http-issued"
+    fi
+else
+    file="$config/../$name.ini"
+    cat "$file"
+    cat "$file" >&2
+    cat "$file" >> "$logs/letsencrypt.log"
+fi
 if [[ -f $TEST_CERTBOT_TMP/certbot-fail ]]; then exit 71; fi
 if (( dry )); then
     touch "$TEST_CERTBOT_TMP/dry-ran"
@@ -77,5 +90,30 @@ if rfm cert renew > "$tmp/failed.out" 2>&1; then exit 1; fi
 [[ $(readlink "$active") == "$before" ]]
 grep -F '71' "$tmp/failed.out" >/dev/null
 if grep -Fq "$token" "$tmp/"*.out || grep -RFq "$token" "/var/log/$app"; then exit 1; fi
+rm "$tmp/certbot-fail" "$tmp/dry-ran"
+cp /etc/hosts "$tmp/hosts.before"
+printf '127.0.0.1 site.rfm.test\n' >> /etc/hosts
+mkdir "$tmp/port80-empty"
+python3 -m http.server 80 --bind 127.0.0.1 --directory "$tmp/port80-empty" > "$tmp/port80.log" 2>&1 &
+listener=$!
+for _ in {1..50}; do
+    if [[ -n $(ss -H -ltn 'sport = :80') ]]; then break; fi
+    sleep 0.05
+done
+if rfm configure --cert-mode http-01 > "$tmp/http-denied.out" 2>&1; then exit 1; fi
+grep -Fq 'TCP 80 正被占用' "$tmp/http-denied.out"
+[[ $(readlink "$active") == "$before" && ! -e $tmp/http-issued ]]
+kill "$listener"
+wait "$listener" || true
+listener=
+rfm configure --cert-mode http-01
+[[ -f $tmp/http-issued ]]
+before=$(readlink "$active")
+rfm cert dry-run
+[[ -f $tmp/dry-ran && $(readlink "$active") == "$before" ]]
+openssl x509 -req -in "$tmp/site.csr" -CA "$tmp/ca.crt" -CAkey "$tmp/ca.key" -set_serial 4 \
+    -days 80 -extfile "$tmp/ext" -out "$tmp/site.pem" 2>/dev/null
+rfm cert renew
+[[ $(openssl x509 -noout -serial -in "$active/fullchain.pem") == serial=04 ]]
 rfm configure --cert-mode manual --cert-file "$tmp/site.pem" --key-file "$tmp/site.key" --staging 0
 echo 'PASS isolated ACME fixture'

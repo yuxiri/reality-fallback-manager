@@ -2,7 +2,7 @@
 
 RFM 在 Debian 和 Ubuntu 上安装、管理独立的静态 HTTPS Target，供 Xray / 3x-ui 的 VLESS REALITY 入站使用。本地模式默认监听 `127.0.0.1:8443`。集中模式可使用双栈和多节点来源白名单。两种模式都提供 TLS 1.3、HTTP/2、小体积静态页面和独立 systemd 服务。
 
-**版本 0.1.0** · MIT · [English](README_EN.md) · [测试与验证](docs/verification.md)
+**版本 0.1.1** · MIT · [English](README_EN.md) · [测试与验证](docs/verification.md)
 
 ## GitHub 一键安装
 
@@ -12,7 +12,7 @@ RFM 在 Debian 和 Ubuntu 上安装、管理独立的静态 HTTPS Target，供 X
 rfm_bootstrap=$(curl -fsSL -H 'Accept: application/vnd.github.raw+json' 'https://api.github.com/repos/yuxiri/reality-fallback-manager/contents/bootstrap.sh?ref=main') && bash -c "$rfm_bootstrap" --
 ```
 
-脚本从 [dist 分支](https://github.com/yuxiri/reality-fallback-manager/tree/dist/v0.1.0) 下载 v0.1.0 安装包，使用内置 SHA-256 校验后打开安装菜单。无人值守时，将命令末尾改为 `-- --version 0.1.0 -- --config /root/rfm.conf --credentials-file /root/rfm-cloudflare.ini`。安装器参数放在第二个 `--` 后。
+脚本从 [dist 分支](https://github.com/yuxiri/reality-fallback-manager/tree/dist/v0.1.1) 下载安装包，经 SHA-256 校验后打开安装向导。已经安装的用户在上述命令末尾加 `--update` 即可更新。
 
 ## 离线安装
 
@@ -31,7 +31,11 @@ sudo bash install.sh
 
 ### 本地部署
 
-准备控制权在你手里的域名和受信任证书。DNS-01 自动签发使用 [Cloudflare 域名级 Token](docs/cloudflare.md)。复制示例后修改域名与邮箱。
+域名已指向 VPS 时，直接在安装向导选 **1. 自动签发 HTTP-01**。用 A 记录指向公网 IPv4。有可用的公网 IPv6 再添加 AAAA。公网 TCP 80 必须可达，签发和自动续期时该端口需要空闲。Certbot 临时监听 80，回落站点使用自己的端口，Xray 继续使用 443。此模式只需要域名和 Let’s Encrypt 邮箱。 [Let’s Encrypt 验证说明](https://letsencrypt.org/docs/challenge-types/)
+
+无人值守安装使用 `sudo bash install.sh --domain site.example.com --cert-mode http-01 --email admin@example.com`。已有站点先升级工具，再用 `sudo rfm configure --cert-mode http-01 --email admin@example.com --cert-file '' --key-file '' --staging 0` 切换。
+
+公网 80 不能用于验证时，可在向导选择 Cloudflare DNS-01。自动签发使用 [Cloudflare 域名级 Token](docs/cloudflare.md)。复制示例后修改域名与邮箱。
 
 ```bash
 cp config/local.example.conf local.conf

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Interactive and unattended HTTP-01 certificate issuance and renewal for domains already pointed at the VPS.
+- Online bootstrap can update an existing installation with a verified archive.
+
 ## 0.1.0
 
 - Isolated Nginx local and central HTTPS targets, TCP source ACL and concurrency controls, HTTP request limits, static pages and dual-stack listeners.

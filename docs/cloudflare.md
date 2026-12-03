@@ -1,5 +1,7 @@
 # Cloudflare DNS-01 与证书续期
 
+域名已直连 VPS 且公网 TCP 80 可用时，可在安装向导选择 [HTTP-01 自动签发](../README.md#本地部署)。本页适用于使用 Cloudflare DNS-01 的站点。
+
 1. 在 Cloudflare 控制台的个人资料中进入 API Tokens，创建自定义 Token。
 2. 添加 **Zone → DNS → Edit**，资源选 **Include → Specific zone**，只添加证书所在的 DNS 区域。这是 Certbot 插件推荐的权限范围。如果组织策略限制区域查找，检查 Cloudflare 错误并仅在确有需要时为同一区域补充 Zone Read。
 3. 可按实际固定出口限制 Token 的使用 IP。Token 过期前安排替换。每个独立管理边界使用独立 Token。[Certbot Cloudflare 插件文档](https://certbot-dns-cloudflare.readthedocs.io/en/stable/)

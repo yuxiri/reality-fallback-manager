@@ -92,7 +92,8 @@ def validate(path):
         require(bool(re.fullmatch(r"[0-9]{1,9}", value)) and lo <= int(value) <= hi, f"{key} 超出范围 {lo}–{hi}。")
         c[key] = str(int(value))
     require(c["PAGE"] in ("welcome", "personal", "tech", "japanese", "custom"), "未知网页模板。")
-    require(c["CERT_MODE"] in ("cloudflare", "manual"), "CERT_MODE 应为 cloudflare 或 manual。")
+    require(c["CERT_MODE"] in ("http-01", "cloudflare", "manual"), "CERT_MODE 应为 http-01、cloudflare 或 manual。")
+    require(c["CERT_MODE"] != "http-01" or c["PORT"] != "80", "HTTP-01 需要为签发和续期保留 TCP 80。请选择其他 Target 端口。")
     if c["CERT_MODE"] == "manual":
         for key in ("CERT_FILE", "KEY_FILE"):
             require(c[key].startswith("/") and all(ord(ch) >= 32 for ch in c[key]), f"{key} 须为绝对路径。")

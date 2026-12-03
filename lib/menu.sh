@@ -24,14 +24,18 @@ wizard() {
     fi
     ask port '监听端口，回车用 8443：' 'Listen port [8443]:' || return
     options+=(--domain "$domain" --port "${port:-8443}")
-    ask answer '证书模式，1 为 Cloudflare DNS-01，2 为已有证书 [1]：' 'Certificates, 1 for DNS-01, 2 for existing certificate [1]:' || return
+    ask answer '证书模式，1 自动签发（域名已解析、80 端口空闲），2 Cloudflare，3 已有证书 [1]：' 'Certificates, 1 for HTTP-01 (DNS and free port 80), 2 for Cloudflare, 3 for existing PEM [1]:' || return
     case ${answer:-1} in
         1)
+            ask email 'Let’s Encrypt 邮箱：' 'Let’s Encrypt email:' || return
+            options+=(--cert-mode http-01 --email "$email" --cert-file '' --key-file '' --staging 0)
+            ;;
+        2)
             ask email 'Let’s Encrypt 邮箱：' 'Let’s Encrypt email:' || return
             ask credential 'Cloudflare 凭据文件路径（文件中存储 Token）：' 'Cloudflare credentials file path:' || return
             options+=(--cert-mode cloudflare --email "$email" --credentials-file "$credential" --cert-file '' --key-file '' --staging 0)
             ;;
-        2)
+        3)
             ask cert 'Fullchain PEM 绝对路径：' 'Fullchain PEM absolute path:' || return
             ask key '私钥 PEM 绝对路径：' 'Private-key PEM absolute path:' || return
             options+=(--cert-mode manual --cert-file "$cert" --key-file "$key" --staging 0)

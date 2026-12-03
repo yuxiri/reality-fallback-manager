@@ -6,8 +6,8 @@ umask 077
 
 readonly repository=yuxiri/reality-fallback-manager
 readonly package=reality-fallback-manager
-readonly default_version=0.1.0
-readonly default_sha256=4aeff88676af21adddab823872cf224927ef82ec2d62fb9e7d390d34eb4b1de5
+readonly default_version=0.1.1
+readonly default_sha256=2232db042355ffefae01df76bd224b4cfb24d6cea2fb8f962af00df94ff37372
 
 fail() {
     printf 'RFM: %s\n' "$*" >&2
@@ -16,7 +16,7 @@ fail() {
 
 usage() {
     cat <<'EOF'
-Usage: bash bootstrap.sh [--version VERSION] [--sha256 HASH] [-- INSTALL OPTIONS]
+Usage: bash bootstrap.sh [--version VERSION] [--sha256 HASH] [--update | -- INSTALL OPTIONS]
 With no install options, opens the normal interactive installer in a terminal.
 Downloads the public installation archive over HTTPS.
 EOF
@@ -24,9 +24,11 @@ EOF
 
 version=$default_version
 checksum=
+update=0
 while (($#)); do
     case $1 in
         -h|--help) usage; exit 0 ;;
+        --update) update=1; shift ;;
         --version|--sha256)
             (($# >= 2)) || fail "$1 需要一个值。"
             if [[ $1 == --version ]]; then version=${2#v}; else checksum=$2; fi
@@ -39,11 +41,20 @@ done
 
 [[ $version =~ ^(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$ ]] ||
     fail '版本号格式应为 MAJOR.MINOR.PATCH。'
-if [[ $version == "$default_version" ]]; then
-    [[ -z $checksum || ${checksum,,} == "$default_sha256" ]] || fail '指定摘要与此版本的已知摘要不一致。'
-    checksum=$default_sha256
+known_checksum=
+case $version in
+    "$default_version") known_checksum=$default_sha256 ;;
+    0.1.0) known_checksum=4aeff88676af21adddab823872cf224927ef82ec2d62fb9e7d390d34eb4b1de5 ;;
+esac
+if [[ -n $known_checksum ]]; then
+    [[ -z $checksum || ${checksum,,} == "$known_checksum" ]] || fail '指定摘要与此版本的已知摘要不一致。'
+    checksum=$known_checksum
 fi
 [[ $checksum =~ ^[a-fA-F0-9]{64}$ ]] || fail '请为该版本提供从可信渠道取得的 SHA-256。'
+if (( update )); then
+    (($# == 0)) || fail '--update 不接收安装选项。'
+    [[ -x /usr/local/sbin/rfm ]] || fail '未安装 RFM，请直接执行安装命令。'
+fi
 
 for command_name in curl sha256sum tar mktemp; do
     command -v "$command_name" >/dev/null || fail "缺少命令 $command_name。"
@@ -71,6 +82,10 @@ if ! curl "${curl_options[@]}" "https://raw.githubusercontent.com/$repository/di
 fi
 printf '%s  %s\n' "${checksum,,}" "$archive" | sha256sum --check --status ||
     fail '安装包 SHA-256 校验失败。'
+if (( update )); then
+    "${launcher[@]}" /usr/local/sbin/rfm update --archive "$archive" --sha256 "$checksum" --version "$version"
+    exit
+fi
 tar -xzf "$archive" -C "$temporary"
 root="$temporary/$package"
 [[ -f $root/VERSION && -f $root/install.sh && $(< "$root/VERSION") == "$version" ]] ||
