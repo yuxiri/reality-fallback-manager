@@ -2,7 +2,7 @@
 
 RFM manages a dedicated static HTTPS Target for Xray or 3x-ui VLESS REALITY inbounds. Local mode defaults to `127.0.0.1:8443`. Central mode supports source allowlists and dual-stack listeners. The isolated systemd-managed Nginx instance serves a small static page over TLS 1.3 and HTTP/2.
 
-**Version 0.1.1** · MIT · [中文](README.md) · [Verification](docs/verification.md)
+**Version 0.1.2** · MIT · [中文](README.md) · [Verification](docs/verification.md)
 
 ## One-command GitHub install
 

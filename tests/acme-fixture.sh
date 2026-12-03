@@ -57,7 +57,12 @@ else
     cat "$file" >&2
     cat "$file" >> "$logs/letsencrypt.log"
 fi
-if [[ -f $TEST_CERTBOT_TMP/certbot-fail ]]; then exit 71; fi
+if [[ -f $TEST_CERTBOT_TMP/certbot-fail ]]; then
+    if [[ $config == */http-01/* ]]; then
+        echo 'Detail: Timeout during connect accessing /.well-known/acme-challenge/test-challenge-value (operator@example.com)' >&2
+    fi
+    exit 71
+fi
 if (( dry )); then
     touch "$TEST_CERTBOT_TMP/dry-ran"
     exit 0
@@ -115,5 +120,11 @@ openssl x509 -req -in "$tmp/site.csr" -CA "$tmp/ca.crt" -CAkey "$tmp/ca.key" -se
     -days 80 -extfile "$tmp/ext" -out "$tmp/site.pem" 2>/dev/null
 rfm cert renew
 [[ $(openssl x509 -noout -serial -in "$active/fullchain.pem") == serial=04 ]]
+before=$(readlink "$active")
+touch "$tmp/certbot-fail"
+if rfm cert renew > "$tmp/http-failed.out" 2>&1; then exit 1; fi
+grep -Fq 'Detail: Timeout during connect' "$tmp/http-failed.out"
+if grep -Eq 'test-challenge-value|operator@example.com' "$tmp/http-failed.out"; then exit 1; fi
+[[ $(readlink "$active") == "$before" ]]
 rfm configure --cert-mode manual --cert-file "$tmp/site.pem" --key-file "$tmp/site.key" --staging 0
 echo 'PASS isolated ACME fixture'

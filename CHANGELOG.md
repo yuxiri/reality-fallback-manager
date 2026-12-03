@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- Show HTTP-01 Certbot errors with contact emails and challenge values redacted.
+
 ## 0.1.1
 
 - Interactive and unattended HTTP-01 certificate issuance and renewal for domains already pointed at the VPS.

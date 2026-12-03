@@ -2,7 +2,7 @@
 
 RFM 在 Debian 和 Ubuntu 上安装、管理独立的静态 HTTPS Target，供 Xray / 3x-ui 的 VLESS REALITY 入站使用。本地模式默认监听 `127.0.0.1:8443`。集中模式可使用双栈和多节点来源白名单。两种模式都提供 TLS 1.3、HTTP/2、小体积静态页面和独立 systemd 服务。
 
-**版本 0.1.1** · MIT · [English](README_EN.md) · [测试与验证](docs/verification.md)
+**版本 0.1.2** · MIT · [English](README_EN.md) · [测试与验证](docs/verification.md)
 
 ## GitHub 一键安装
 
@@ -12,7 +12,7 @@ RFM 在 Debian 和 Ubuntu 上安装、管理独立的静态 HTTPS Target，供 X
 rfm_bootstrap=$(curl -fsSL -H 'Accept: application/vnd.github.raw+json' 'https://api.github.com/repos/yuxiri/reality-fallback-manager/contents/bootstrap.sh?ref=main') && bash -c "$rfm_bootstrap" --
 ```
 
-脚本从 [dist 分支](https://github.com/yuxiri/reality-fallback-manager/tree/dist/v0.1.1) 下载安装包，经 SHA-256 校验后打开安装向导。已经安装的用户在上述命令末尾加 `--update` 即可更新。
+脚本从 [dist 分支](https://github.com/yuxiri/reality-fallback-manager/tree/dist/v0.1.2) 下载安装包，经 SHA-256 校验后打开安装向导。已经安装的用户在上述命令末尾加 `--update` 即可更新。
 
 ## 离线安装
 

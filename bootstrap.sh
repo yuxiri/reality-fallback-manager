@@ -6,8 +6,8 @@ umask 077
 
 readonly repository=yuxiri/reality-fallback-manager
 readonly package=reality-fallback-manager
-readonly default_version=0.1.1
-readonly default_sha256=2232db042355ffefae01df76bd224b4cfb24d6cea2fb8f962af00df94ff37372
+readonly default_version=0.1.2
+readonly default_sha256=8951c204d3d26fe801d044b1ec438c631e55e967f50142a55be7d0dc5eef2ad1
 
 fail() {
     printf 'RFM: %s\n' "$*" >&2
@@ -45,6 +45,7 @@ known_checksum=
 case $version in
     "$default_version") known_checksum=$default_sha256 ;;
     0.1.0) known_checksum=4aeff88676af21adddab823872cf224927ef82ec2d62fb9e7d390d34eb4b1de5 ;;
+    0.1.1) known_checksum=2232db042355ffefae01df76bd224b4cfb24d6cea2fb8f962af00df94ff37372 ;;
 esac
 if [[ -n $known_checksum ]]; then
     [[ -z $checksum || ${checksum,,} == "$known_checksum" ]] || fail '指定摘要与此版本的已知摘要不一致。'

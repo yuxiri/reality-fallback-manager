@@ -32,7 +32,8 @@ cert_credentials() {
 }
 
 certbot_run() {
-    local operation=$1 failure=0
+    local operation=$1 failure=0 output=/dev/null
+    local -a verbosity=(--quiet)
     shift
     if [[ ${CFG[CERT_MODE]} == cloudflare ]]; then helper credential "$CREDENTIAL_PATH" '-' || return 1; fi
     [[ -x /usr/bin/certbot ]] || { warn '未安装系统 Certbot。'; return 1; }
@@ -43,12 +44,23 @@ certbot_run() {
     # Certbot's rotating debug handler uses this filename. Backup count zero
     # keeps this sink in place, and the temporary directory contains early errors.
     ln -s /dev/null "$CERT_TMP/letsencrypt.log"
+    if [[ ${CFG[CERT_MODE]} == http-01 ]]; then
+        output="$CERT_TMP/http-01.out"
+        verbosity=()
+    fi
     TMPDIR="$CERT_TMP" timeout --kill-after=10s 30m env -u CF_API_KEY -u CF_API_TOKEN -u CF_API_EMAIL \
         -u CLOUDFLARE_API_KEY -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_EMAIL \
-        /usr/bin/certbot "$operation" --non-interactive --quiet --strict-permissions \
+        /usr/bin/certbot "$operation" --non-interactive "${verbosity[@]}" --strict-permissions \
         --config "$CERT_TMP/cli.ini" --config-dir "$ACME_ENV/config" --work-dir "$ACME_ENV/work" \
         --logs-dir "$CERT_TMP" --max-log-backups 0 --cert-name "$ACME_CERT" "$@" \
-        >/dev/null 2>&1 || failure=$?
+        >"$output" 2>&1 || failure=$?
+    if (( failure )) && [[ $output != /dev/null && -s $output ]]; then
+        warn 'Certbot 返回的验证详情：'
+        LC_ALL=C tail -n 20 "$output" | sed -E \
+            -e 's@(/\.well-known/acme-challenge/)[^[:space:]]+@\1[redacted]@g' \
+            -e 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/[redacted]/g' \
+            -e 's/[[:cntrl:]]//g' >&2 || true
+    fi
     rm -rf -- "$CERT_TMP"
     CERT_TMP=
     if (( failure )); then
